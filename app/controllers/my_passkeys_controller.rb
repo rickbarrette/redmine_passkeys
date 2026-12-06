@@ -20,22 +20,24 @@ class MyPasskeysController < ApplicationController
 
   def options
     user = User.current
+    handle = RedminePasskeys.user_handle(user)
     opts = RedminePasskeys.relying_party(request).options_for_registration(
-      user: { id: RedminePasskeys.user_handle(user), name: user.login, display_name: user.name },
+      user: { id: handle, name: user.login, display_name: user.name },
       # The same device can't be added twice
       exclude: user.passkey_credentials.pluck(:external_id),
       # Stored on the device so the login page needs no username, and always unlocked by fingerprint, face or PIN
       authenticator_selection: { resident_key: 'required', require_resident_key: true, user_verification: 'required' },
       attestation: 'none'
     )
-    session[:passkey_register] = { 'challenge' => opts.challenge, 'at' => Time.now.to_i }
+    session[:passkey_register] = { 'challenge' => opts.challenge, 'user_handle' => handle, 'at' => Time.now.to_i }
     no_store
     render json: opts.as_json
   end
 
   def create
     state = session.delete(:passkey_register)
-    return failed unless state.is_a?(Hash) && Time.now.to_i - state['at'].to_i <= CHALLENGE_TTL
+    return failed unless state.is_a?(Hash) && state['user_handle'].present? &&
+                         Time.now.to_i - state['at'].to_i <= CHALLENGE_TTL
 
     credential = WebAuthn::Credential.from_create(
       RedminePasskeys.credential_params(params, 'clientDataJSON', 'attestationObject'),
@@ -45,7 +47,8 @@ class MyPasskeysController < ApplicationController
     name = params[:name].to_s.squish.truncate(60, omission: '').presence ||
            PasskeyCredential.default_name(request.user_agent)
     passkey = User.current.passkey_credentials.create!(external_id: credential.id, public_key: credential.public_key,
-                                                       sign_count: credential.sign_count, name: name)
+                                                       sign_count: credential.sign_count, name: name,
+                                                       user_handle: state['user_handle'])
     notify(passkey, :add)
     flash[:notice] = l(:notice_passkey_added, name: passkey.name)
     render json: { id: passkey.id }, status: :created

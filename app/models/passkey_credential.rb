@@ -15,6 +15,7 @@ class PasskeyCredential < ApplicationRecord
 
   validates :external_id, presence: true, uniqueness: true
   validates :public_key, presence: true
+  validates :user_handle, presence: true
   validates :name, presence: true, length: { maximum: 60 }
 
   scope :sorted, -> { order(:created_at) }

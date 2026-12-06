@@ -31,7 +31,7 @@ module PasskeyTestHelper
   end
 
   # Signs in with the fake device's passkey. user_handle is what the device stores for the account.
-  def passkey_sign_in(user, user_verified: true, user_handle: RedminePasskeys.user_handle(user), extra: {})
+  def passkey_sign_in(user, user_verified: true, user_handle: user.passkey_credentials.pick(:user_handle), extra: {})
     post_json '/passkeys/login/options'
     challenge = JSON.parse(response.body)['challenge']
     assertion = fake_client.get(challenge: challenge, user_verified: user_verified,

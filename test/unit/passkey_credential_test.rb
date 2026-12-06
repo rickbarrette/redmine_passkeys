@@ -18,9 +18,14 @@ class PasskeyCredentialTest < ActiveSupport::TestCase
     assert_equal 'Passkey', PasskeyCredential.default_name(nil)
   end
 
-  def test_user_handle_is_stable_and_per_user
-    assert_equal RedminePasskeys.user_handle(User.find(2)), RedminePasskeys.user_handle(User.find(2))
-    assert_not_equal RedminePasskeys.user_handle(User.find(2)), RedminePasskeys.user_handle(User.find(3))
-    assert_equal 32, Base64.urlsafe_decode64(RedminePasskeys.user_handle(User.find(2))).bytesize
+  def test_user_handle_is_random_until_the_account_has_a_passkey
+    user = User.find(2)
+    PasskeyCredential.where(user: user).delete_all
+    handle = RedminePasskeys.user_handle(user)
+    assert_equal 32, Base64.urlsafe_decode64(handle).bytesize
+    assert_not_equal handle, RedminePasskeys.user_handle(user)
+
+    user.passkey_credentials.create!(external_id: 'abc', public_key: 'key', name: 'x', user_handle: handle)
+    assert_equal handle, RedminePasskeys.user_handle(user)
   end
 end

@@ -96,6 +96,29 @@ class PasskeysTest < Redmine::IntegrationTest
     assert_response :success
   end
 
+  def test_sign_in_survives_a_new_secret_key_base
+    register_for_jsmith
+    # As if the container was rebuilt without a fixed SECRET_KEY_BASE
+    new_secret = SecureRandom.hex(64)
+    Rails.application.define_singleton_method(:secret_key_base) { new_secret }
+    begin
+      passkey_sign_in(jsmith)
+    ensure
+      Rails.application.singleton_class.remove_method(:secret_key_base)
+    end
+    assert_response :success
+    assert_equal jsmith.id, session[:user_id]
+  end
+
+  def test_a_second_passkey_shares_the_accounts_user_handle
+    log_user('jsmith', 'jsmith')
+    add_passkey(name: 'One')
+    @fake_client = WebAuthn::FakeClient.new(PasskeyTestHelper::ORIGIN)
+    add_passkey(name: 'Two')
+    assert_response :created
+    assert_equal 1, jsmith.passkey_credentials.distinct.count(:user_handle)
+  end
+
   def test_sign_in_redirects_to_my_page_by_default
     register_for_jsmith
     passkey_sign_in(jsmith)
@@ -151,18 +174,18 @@ class PasskeysTest < Redmine::IntegrationTest
 
   def test_sign_in_with_another_accounts_user_handle_fails
     register_for_jsmith
-    passkey_sign_in(jsmith, user_handle: RedminePasskeys.user_handle(User.find(1)))
+    passkey_sign_in(jsmith, user_handle: Base64.urlsafe_encode64(SecureRandom.random_bytes(32), padding: false))
     assert_response :unprocessable_content
     assert_nil session[:user_id]
   end
 
   def test_sign_in_with_a_removed_passkey_says_so
     register_for_jsmith
-    id = jsmith.passkey_credentials.first.external_id
+    passkey = jsmith.passkey_credentials.first
     PasskeyCredential.delete_all
-    passkey_sign_in(jsmith)
+    passkey_sign_in(jsmith, user_handle: passkey.user_handle)
     assert_response :unprocessable_content
-    assert_equal id, json['unknown_credential']
+    assert_equal passkey.external_id, json['unknown_credential']
   end
 
   def test_a_challenge_is_used_once
@@ -170,7 +193,7 @@ class PasskeysTest < Redmine::IntegrationTest
     post_json '/passkeys/login/options'
     challenge = json['challenge']
     assertion = fake_client.get(challenge: challenge, user_verified: true,
-                                user_handle: Base64.urlsafe_decode64(RedminePasskeys.user_handle(jsmith)))
+                                user_handle: Base64.urlsafe_decode64(jsmith.passkey_credentials.pick(:user_handle)))
     post_json '/passkeys/login', credential: assertion
     assert_response :success
     reset!
@@ -183,7 +206,7 @@ class PasskeysTest < Redmine::IntegrationTest
     post_json '/passkeys/login/options'
     challenge = json['challenge']
     assertion = fake_client.get(challenge: challenge, user_verified: true,
-                                user_handle: Base64.urlsafe_decode64(RedminePasskeys.user_handle(jsmith)))
+                                user_handle: Base64.urlsafe_decode64(jsmith.passkey_credentials.pick(:user_handle)))
     travel 6.minutes do
       post_json '/passkeys/login', credential: assertion
     end

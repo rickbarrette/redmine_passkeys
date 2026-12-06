@@ -39,7 +39,7 @@ class PasskeyLoginsController < AccountController
     return failed(unknown: credential.id) unless passkey
 
     user = passkey.user
-    return failed unless user_handle_matches?(credential, user)
+    return failed unless user_handle_matches?(credential, passkey)
 
     credential.verify(state['challenge'], public_key: passkey.public_key, sign_count: passkey.sign_count,
                                           user_verification: true)
@@ -54,10 +54,10 @@ class PasskeyLoginsController < AccountController
 
   private
 
-  # The device says which account the passkey was made for. It must be the passkey's owner.
-  def user_handle_matches?(credential, user)
+  # The device says which account the passkey was made for. It must be the one saved with the passkey.
+  def user_handle_matches?(credential, passkey)
     handle = credential.user_handle.to_s
-    handle.present? && ActiveSupport::SecurityUtils.secure_compare(handle, RedminePasskeys.user_handle(user))
+    handle.present? && ActiveSupport::SecurityUtils.secure_compare(handle, passkey.user_handle.to_s)
   end
 
   # As AccountController#successful_authentication, answering the page's script instead of redirecting

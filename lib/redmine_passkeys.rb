@@ -42,10 +42,10 @@ module RedminePasskeys
     credential
   end
 
-  # The user ID stored in the passkey: derived from the account but not its number or login, so a passkey doesn't
-  # reveal who it belongs to
+  # The user ID stored in a new passkey: random, so it doesn't reveal the account's number or login, and kept with
+  # each passkey so it doesn't depend on anything that changes when the server is rebuilt. All of a person's
+  # passkeys share one, as WebAuthn expects.
   def self.user_handle(user)
-    digest = OpenSSL::HMAC.digest('SHA256', Rails.application.secret_key_base, "redmine_passkeys:user:#{user.id}")
-    Base64.urlsafe_encode64(digest, padding: false)
+    user.passkey_credentials.pick(:user_handle) || Base64.urlsafe_encode64(SecureRandom.random_bytes(32), padding: false)
   end
 end
