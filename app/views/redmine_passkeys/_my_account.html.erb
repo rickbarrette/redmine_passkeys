@@ -1,0 +1,25 @@
+<% unless session[:true_user_id].present? %>
+<fieldset class="box tabular passkeys" id="my-passkeys"
+          data-options-url="<%= my_passkey_options_path %>" data-create-url="<%= my_passkeys_path %>"
+          data-unsupported="<%= l(:text_passkeys_unsupported) %>" data-duplicate="<%= l(:notice_passkey_already_added) %>">
+  <legend><%= l(:label_passkeys) %></legend>
+  <p>
+    <label><%= l(:label_passkeys) %></label>
+    <span class="passkeys-list">
+      <%= render partial: 'redmine_passkeys/passkey_list',
+                 locals: { passkeys: user.passkey_credentials.sorted.to_a, remove_path: ->(p) { my_passkey_path(p) } } %>
+    </span>
+  </p>
+  <p class="passkey-add-row">
+    <label for="passkey-name"><%= l(:label_passkey_name) %></label>
+    <%# No name attribute: it isn't part of the My account form %>
+    <input type="text" id="passkey-name" class="passkey-name" maxlength="60"
+           placeholder="<%= PasskeyCredential.default_name(request.user_agent) %>">
+    <button type="button" class="passkey-add"><%= l(:button_passkey_add) %></button>
+    <em class="passkey-status" role="status" aria-live="polite"></em>
+  </p>
+  <p><em class="info"><%= l(:text_passkeys_info) %></em></p>
+</fieldset>
+<%= stylesheet_link_tag 'passkeys', plugin: :redmine_passkeys %>
+<%= javascript_include_tag 'passkeys', plugin: :redmine_passkeys %>
+<% end %>

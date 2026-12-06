@@ -1,0 +1,8 @@
+.passkey-login { margin-bottom: 1em; }
+.passkey-login-button { width: 100%; padding: 0.6em; font-size: 1.05em; cursor: pointer; }
+.passkey-login-or { display: flex; align-items: center; gap: 0.6em; margin: 1em 0 0; color: #888; }
+.passkey-login-or::before, .passkey-login-or::after { content: ""; flex: 1; border-top: 1px solid #ddd; }
+.passkey-login-error { margin: 0.8em 0 0; }
+.passkeys .passkey-name { width: 14em; max-width: 100%; }
+.passkeys .passkey-status.error { color: #c00; }
+.passkeys .passkey-item .icon-del { vertical-align: middle; }

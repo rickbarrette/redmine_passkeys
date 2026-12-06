@@ -1,0 +1,12 @@
+<% if user.persisted? %>
+<fieldset class="box tabular passkeys">
+  <legend><%= l(:label_passkeys) %></legend>
+  <p>
+    <label><%= l(:label_passkeys) %></label>
+    <span class="passkeys-list">
+      <%= render partial: 'redmine_passkeys/passkey_list',
+                 locals: { passkeys: user.passkey_credentials.sorted.to_a, remove_path: ->(p) { user_passkey_path(user, p) } } %>
+    </span>
+  </p>
+</fieldset>
+<% end %>

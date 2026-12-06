@@ -1,0 +1,13 @@
+<% if passkeys.empty? %>
+  <em><%= l(:label_passkeys_none) %></em><br>
+<% end %>
+<% passkeys.each do |passkey| %>
+  <span class="passkey-item">
+    <strong><%= passkey.name %></strong>
+    <small>(<%= l(:label_passkey_added_on, date: format_date(passkey.created_at)) %>,
+      <%= passkey.last_used_at ? l(:label_passkey_last_used, date: format_date(passkey.last_used_at)) : l(:label_passkey_never_used) %>)</small>
+    <%= link_to sprite_icon('del', l(:button_passkey_remove)), remove_path.call(passkey), method: :delete,
+                data: { confirm: l(:text_passkey_remove_confirm, name: passkey.name) },
+                class: 'icon-only icon-del', title: l(:button_passkey_remove) %>
+  </span><br>
+<% end %>

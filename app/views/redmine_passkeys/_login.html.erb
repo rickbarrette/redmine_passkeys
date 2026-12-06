@@ -1,0 +1,9 @@
+<%# Hidden until the script finds the browser can use passkeys; it then moves this into the login box %>
+<div id="passkey-login" class="passkey-login" hidden
+     data-options-url="<%= passkey_login_options_path %>" data-login-url="<%= passkey_login_path %>">
+  <button type="button" class="passkey-login-button"><%= l(:button_passkey_sign_in) %></button>
+  <p class="passkey-login-or"><span><%= l(:label_passkey_or) %></span></p>
+  <div class="passkey-login-error flash error" role="alert" hidden></div>
+</div>
+<%= stylesheet_link_tag 'passkeys', plugin: :redmine_passkeys %>
+<%= javascript_include_tag 'passkeys', plugin: :redmine_passkeys %>
