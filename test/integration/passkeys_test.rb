@@ -156,6 +156,69 @@ class PasskeysTest < Redmine::IntegrationTest
     assert cookies['autologin'].present?
   end
 
+  def session_cookie
+    Array(response.headers['Set-Cookie']).join("\n").lines.grep(/\A_redmine_session=/).first.to_s
+  end
+
+  def test_a_passkey_on_this_device_keeps_the_session_after_the_browser_closes
+    register_for_jsmith
+    passkey_sign_in(jsmith, attachment: 'platform')
+    assert_match(/expires=/i, session_cookie)
+    assert cookies['autologin'].blank?
+
+    get '/my/page'
+    assert_response :success
+    assert_match(/expires=/i, session_cookie, 'renewed on each page')
+  end
+
+  def test_a_passkey_from_another_device_ends_with_the_browser
+    register_for_jsmith
+    passkey_sign_in(jsmith, attachment: 'cross-platform')
+    assert_equal jsmith.id, session[:user_id]
+    assert_no_match(/expires=/i, session_cookie)
+    assert cookies['autologin'].blank?
+  end
+
+  # Redmine's test environment turns off its session expiration checks
+  def with_session_checks
+    Rails.application.config.redmine_verify_sessions = true
+    yield
+  ensure
+    Rails.application.config.redmine_verify_sessions = false
+  end
+
+  def test_a_kept_session_still_ends_at_the_session_lifetime
+    register_for_jsmith
+    with_session_checks do
+      with_settings session_lifetime: '60' do
+        passkey_sign_in(jsmith, attachment: 'platform')
+        expires = Time.httpdate(session_cookie[/expires=([^;]+)/i, 1])
+        assert_in_delta 60.minutes.from_now, expires, 5
+
+        # Kept busy, so only the lifetime ends it: Redmine on the server, whatever the browser still holds
+        travel 31.minutes
+        get '/my/page'
+        assert_response :success
+        travel 30.minutes
+        get '/my/page'
+        assert_redirected_to %r{/login}
+      end
+    end
+  end
+
+  def test_a_kept_session_still_ends_at_the_inactivity_timeout
+    register_for_jsmith
+    with_session_checks do
+      with_settings session_timeout: '30' do
+        passkey_sign_in(jsmith, attachment: 'platform')
+        travel 31.minutes do
+          get '/my/page'
+          assert_redirected_to %r{/login}
+        end
+      end
+    end
+  end
+
   def test_sign_in_needs_user_verification
     register_for_jsmith
     passkey_sign_in(jsmith, user_verified: false)

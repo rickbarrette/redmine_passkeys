@@ -14,6 +14,8 @@ Do this once on each phone or computer you sign in from. You get an email whenev
 
 On the sign-in page, tap **Sign in with a passkey** and confirm with your fingerprint, face or PIN. On some phones, tapping the **Login** field offers your passkey too.
 
+A passkey saved on the phone or computer you're using keeps you signed in there, even after you close the browser, until Redmine's usual sign-in time runs out. If you sign in on someone else's computer using your phone's QR code, you stay signed in only if you tick **Stay logged in**. Use **Sign out** when you're done on a shared computer.
+
 Your password and two-factor code still work, so you can always sign in the old way.
 
 ## Lost or replaced phone

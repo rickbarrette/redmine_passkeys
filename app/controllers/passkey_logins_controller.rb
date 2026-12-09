@@ -46,7 +46,7 @@ class PasskeyLoginsController < AccountController
     passkey.update_columns(sign_count: credential.sign_count, last_used_at: Time.now)
     return failed(message: l(:notice_account_locked)) unless user.active?
 
-    sign_in(user)
+    sign_in(user, keep_session: keep_session?(credential))
   rescue WebAuthn::Error, ActionController::ParameterMissing, ArgumentError, TypeError => e
     logger.warn "Passkey sign-in failed from #{request.remote_ip}: #{e.class}: #{e.message}"
     failed
@@ -60,11 +60,19 @@ class PasskeyLoginsController < AccountController
     handle.present? && ActiveSupport::SecurityUtils.secure_compare(handle, passkey.user_handle.to_s)
   end
 
+  # A passkey kept on this phone or computer stays signed in after the browser closes, until the admin's Session
+  # expiration settings end it (see SessionPatch). One from another device (a phone's QR code, a security key) may
+  # be signing in on a shared computer, so it ends with the browser unless Stay logged in was ticked.
+  def keep_session?(credential)
+    credential.authenticator_attachment == 'platform'
+  end
+
   # As AccountController#successful_authentication, answering the page's script instead of redirecting
-  def sign_in(user)
+  def sign_in(user, keep_session:)
     logger.info "Successful authentication for '#{user.login}' with a passkey from #{request.remote_ip} at #{Time.now.utc}"
     back_url = validate_back_url(params[:back_url].to_s)
     self.logged_user = user
+    session[RedminePasskeys::SessionPatch::KEY] = true if keep_session
     user.update_last_login_on!
     set_autologin_cookie(user) if params[:autologin].to_s == '1' && Setting.autologin?
     call_hook(:controller_account_success_authentication_after, { user: user })

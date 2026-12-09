@@ -15,6 +15,7 @@ module RedminePasskeys
     RedminePasskeys::Hooks
     RedminePasskeys::DocsHookListener
     User.include RedminePasskeys::UserPatch
+    ApplicationController.include RedminePasskeys::SessionPatch
   end
 
   # The site the passkeys belong to. A passkey only works on the host it was added on, so ones added on a test
