@@ -12,7 +12,7 @@ Redmine::Plugin.register :redmine_passkeys do
   name 'Redmine passkeys plugin'
   author 'Rick Barrette'
   description 'Sign in with a passkey (fingerprint, face or PIN on a phone or computer) instead of a password'
-  version '2026.12.2'
+  version '2026.12.3'
   url 'https://github.com/rickbarrette/redmine_passkeys'
   author_url 'https://barrettefabrication.com'
   requires_redmine version_or_higher: '7.0.0'
